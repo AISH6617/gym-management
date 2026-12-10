@@ -1,0 +1,9 @@
+{
+  "name": "Smart Gym Management",
+  "short_name": "Smart Gym",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "description": "Gym member, trainer, payment and workout management"
+}
