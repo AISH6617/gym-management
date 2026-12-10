@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="/static/manifest.json">
+<title>Smart Gym Management</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#172438;--text:#edf3fb;--muted:#9aabc0;--accent:#39d0a0;--line:#26364d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
+header{padding:18px 22px;background:#101827;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;font-size:19px}.brand span{color:var(--accent)}button,.btn{background:var(--accent);color:#082018;border:0;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 65px)}nav{padding:18px 12px;border-right:1px solid var(--line);background:#0e1828}
+nav button{display:block;width:100%;text-align:left;margin:5px 0;background:transparent;color:var(--muted);font-weight:600}nav button.active,nav button:hover{background:var(--panel2);color:var(--accent)}
+main{padding:24px;max-width:1300px;width:100%;margin:auto}.muted{color:var(--muted)}h1{margin:0 0 6px;font-size:26px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px}.metric{font-size:27px;font-weight:800;margin-top:9px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 12px}
+table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.table-wrap{overflow:auto}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,select{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#0d1726;color:var(--text);margin-top:5px}
+label{font-size:13px;color:var(--muted)}.form-actions{display:flex;gap:8px;align-items:center;margin-top:14px}.danger{background:#713b48;color:#fff}.hidden{display:none}.tag{color:var(--accent);font-size:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}nav{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:7px}nav button{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,1fr)}main{padding:16px}.brand{font-size:16px}}
+@media(max-width:440px){.cards{grid-template-columns:1fr 1fr}.metric{font-size:22px}.formgrid{grid-template-columns:1fr}header{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="brand">SMART <span>GYM</span> MANAGEMENT</div><button onclick="installApp()" id="installBtn" class="hidden">Install App</button></header>
+<div class="layout">
+<nav id="nav">
+<button class="active" data-page="dashboard">Dashboard</button>
+<button data-page="members">Members</button><button data-page="trainers">Trainers</button>
+<button data-page="plans">Membership Plans</button><button data-page="payments">Payments</button>
+<button data-page="workouts">Workouts</button><button data-page="progress">Fitness Progress</button>
+</nav>
+<main>
+<section id="dashboard" class="page">
+<h1>Gym Overview</h1><div class="muted">Manage your gym operations in one place.</div>
+<div class="cards">
+<div class="card"><div class="muted">Total Members</div><div class="metric" id="mMembers">0</div></div>
+<div class="card"><div class="muted">Active Memberships</div><div class="metric" id="mActive">0</div></div>
+<div class="card"><div class="muted">Trainers</div><div class="metric" id="mTrainers">0</div></div>
+<div class="card"><div class="muted">Total Payments</div><div class="metric" id="mRevenue">₹0</div></div>
+</div>
+<div class="panel"><div class="section-head"><h3>Recent Payments</h3><span class="tag">LATEST 5</span></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Amount</th><th>Date</th><th>Method</th></tr></thead><tbody id="recent"></tbody></table></div></div>
+</section>
+<section id="resource" class="page hidden">
+<h1 id="pageTitle">Members</h1><p class="muted" id="pageDesc">Add and manage records.</p>
+<div class="panel">
+<h3 id="formTitle">Add record</h3><form id="entryForm"><div class="formgrid" id="fields"></div><div class="form-actions"><button type="submit">Save Record</button><button type="reset" class="danger">Clear</button><span id="message" class="muted"></span></div></form>
+</div>
+<div class="panel" style="margin-top:16px"><div class="section-head"><h3 id="listTitle">Records</h3><button onclick="loadList()">Refresh</button></div><div class="table-wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></div>
+</section>
+</main></div>
+<script>
+let current='dashboard';
+const configs={
+members:{title:'Members',desc:'Register and manage gym members.',fields:[['name','Full name','text',true],['phone','Phone','tel'],['email','Email','email'],['joined_on','Join date','date'],['status','Status','select',['Active','Inactive']]],cols:['id','name','phone','email','joined_on','status']},
+trainers:{title:'Trainers',desc:'Manage trainers and specializations.',fields:[['name','Trainer name','text',true],['phone','Phone','tel'],['specialization','Specialization','text']],cols:['id','name','phone','specialization']},
+plans:{title:'Membership Plans',desc:'Create gym membership packages.',fields:[['name','Plan name','text',true],['duration_months','Duration (months)','number',true],['fee','Fee (₹)','number',true]],cols:['id','name','duration_months','fee']},
+payments:{title:'Payments',desc:'Record fees received from members.',fields:[['member_id','Member','member',true],['amount','Amount (₹)','number',true],['paid_on','Payment date','date',true],['method','Payment method','select',['Cash','UPI','Card','Bank Transfer']],['note','Note','text']],cols:['id','member_id','amount','paid_on','method','note']},
+workouts:{title:'Workouts',desc:'Assign exercises and workout routines to members.',fields:[['member_id','Member','member',true],['title','Workout plan title','text',true],['exercise','Exercise','text',true],['sets_count','Sets','number'],['reps','Repetitions','text'],['scheduled_day','Scheduled day','text']],cols:['id','member_id','title','exercise','sets_count','reps','scheduled_day']},
+progress:{title:'Fitness Progress',desc:'Record member fitness measurements. BMI is calculated when height and weight are entered.',fields:[['member_id','Member','member',true],['recorded_on','Record date','date',true],['weight','Weight (kg)','number'],['height','Height (cm)','number'],['notes','Notes','text']],cols:['id','member_id','recorded_on','weight','height','notes']}}
+};
+function el(id){return document.getElementById(id)}
+function today(){return new Date().toISOString().slice(0,10)}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function showPage(page){current=page;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));el('dashboard').classList.toggle('hidden',page!=='dashboard');el('resource').classList.toggle('hidden',page==='dashboard');if(page==='dashboard')loadDashboard();else renderResource(page)}
+async function api(url,opts={}){let r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
+async function loadDashboard(){try{let d=await api('/api/dashboard');el('mMembers').textContent=d.members;el('mActive').textContent=d.active_memberships;el('mTrainers').textContent=d.trainers;el('mRevenue').textContent='₹'+Number(d.revenue).toLocaleString('en-IN');el('recent').innerHTML=d.recent.map(x=>`<tr><td>${esc(x.name)}</td><td>₹${x.amount}</td><td>${x.paid_on}</td><td>${esc(x.method||'')}</td></tr>`).join('')||'<tr><td colspan="4">No payments recorded yet.</td></tr>'}catch(e){alert(e.message)}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function renderResource(kind){let c=configs[kind];if(!c)return;el('pageTitle').textContent=c.title;el('pageDesc').textContent=c.desc;el('listTitle').textContent=c.title+' Records';el('fields').innerHTML='';
+for(let f of c.fields){let [key,label,type,extra]=f;let control='';
+if(type==='select')control=`<select name="${key}">${extra.map(x=>`<option>${x}</option>`).join('')}</select>`;
+else if(type==='member'){let opts=await api('/api/member-options');control=`<select name="${key}">${opts.map(x=>`<option value="${x.id}">${esc(x.name)} (#${x.id})</option>`).join('')}</select>`}
+else control=`<input name="${key}" type="${type}" ${extra===true?'required':''} ${key==='joined_on'||key==='paid_on'||key==='recorded_on'?'value="'+today()+'"':''} ${key==='sets_count'?'value="3"':''} ${key==='reps'?'value="10"':''}>`;
+el('fields').insertAdjacentHTML('beforeend',`<label>${label}${control}</label>`)}
+el('thead').innerHTML='<tr>'+c.cols.map(x=>`<th>${x.replaceAll('_',' ')}</th>`).join('')+'<th>Action</th></tr>';el('entryForm').onsubmit=e=>saveRecord(e,kind);await loadList()}
+async function loadList(){let c=configs[current];if(!c)return;let rows=await api('/api/'+current);el('tbody').innerHTML=rows.map(row=>'<tr>'+c.cols.map(k=>`<td>${esc(row[k])}</td>`).join('')+`<td><button class="danger" onclick="removeRecord('${current}',${row.id})">Delete</button></td></tr>`).join('')||`<tr><td colspan="${c.cols.length+1}">No records yet.</td></tr>`}
+async function saveRecord(e,kind){e.preventDefault();let data=Object.fromEntries(new FormData(e.target).entries());for(let k of ['duration_months','fee','member_id','amount','sets_count','weight','height'])if(data[k]!==undefined&&data[k]!=='')data[k]=Number(data[k]);try{await api('/api/'+kind,{method:'POST',body:JSON.stringify(data)});el('message').textContent='Saved successfully';e.target.reset();await renderResource(kind);if(kind==='members'||kind==='payments'||kind==='trainers')loadDashboard()}catch(err){el('message').textContent=err.message}}
+async function removeRecord(kind,id){if(!confirm('Delete this record?'))return;try{await api(`/api/${kind}/${id}`,{method:'DELETE'});await loadList();loadDashboard()}catch(e){alert(e.message)}}
+let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;el('installBtn').classList.remove('hidden')});
+async function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null}else alert('In Chrome, open the browser menu and choose Add to Home screen.')}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/static/sw.js'));
+loadDashboard();
+</script>
+</body></html>
